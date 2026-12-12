@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uneasy Engine — How It Works</title>
+<style>
+:root{--bg:#16181d;--panel:#1e2128;--line:#2e323c;--text:#d9dde5;--dim:#9aa1ad;--accent:#5fb4ff;--code:#252932}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:28px 24px 8px;max-width:1100px;margin:auto}
+header h1{margin:0;font-size:30px}
+header p{margin:4px 0 0;color:var(--dim)}
+.wrap{display:flex;gap:32px;max-width:1100px;margin:auto;padding:16px 24px 64px}
+nav{position:sticky;top:16px;align-self:flex-start;flex:0 0 190px;display:flex;flex-direction:column;gap:2px}
+nav a{color:var(--dim);text-decoration:none;padding:6px 10px;border-radius:6px}
+nav a:hover{background:var(--panel);color:var(--text)}
+main{flex:1;min-width:0}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 28px 20px;margin-bottom:24px}
+.page-title{font-size:26px;border-bottom:1px solid var(--line);padding-bottom:8px}
+h3{margin-top:28px}
+a{color:var(--accent)}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font:14px Consolas,monospace}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto}
+pre code{padding:0;background:none}
+.tbl{overflow:auto}
+table{border-collapse:collapse;margin:12px 0;width:100%}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid var(--accent);background:var(--code);border-radius:0 6px 6px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+@media (max-width:760px){.wrap{flex-direction:column}nav{position:static;flex-direction:row;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header><h1>Uneasy Engine</h1><p>How the scripts and every system work: scripting, XR/VR, PC builds, input, physics and more.</p></header>
+<div class="wrap"><nav><a href="#overview">Overview</a><a href="#scripting">Scripting</a><a href="#xr-vr">XR / VR</a><a href="#platforms-builds">Platforms & Builds</a><a href="#input-system">Input System</a><a href="#systems">Engine Systems</a></nav><main>
+<section id="overview"><h2 class="page-title">Uneasy Engine — How It Works</h2>
+<p>This guide explains how every system in Uneasy Engine works today, and which parts are still planned.</p>
+<div class="tbl"><table><thead><tr><th>Guide</th><th>What it covers</th></tr></thead><tbody><tr><td><a href="#scripting">Scripting</a></td><td>C#, JavaScript, Python, Rhai and Puzzle Code: callbacks, APIs, Inspector fields, limits</td></tr><tr><td><a href="#xr-vr">XR / VR</a></td><td>OpenXR headsets, controllers, how to start VR</td></tr><tr><td><a href="#platforms-builds">Platforms &amp; Builds</a></td><td>PC (Windows), Mac, Linux, Web, Android, consoles: what builds today</td></tr><tr><td><a href="#input-system">Input System</a></td><td>The old Input Manager and the new Input System (actions, gamepad, XR)</td></tr><tr><td><a href="#systems">Engine Systems</a></td><td>Physics, audio, UI, rendering and lighting, prefabs, scenes, project files, Unity import</td></tr></tbody></table></div>
+<p><strong>Status labels used in these pages</strong></p>
+<ul><li>✅ <strong>Working</strong>: the feature is built and tested.</li><li>🚧 <strong>Planned</strong>: the feature is listed in the editor but does not work yet.</li></ul>
+<h3 id="the-big-picture">The big picture</h3>
+<pre><code>uneasy_editor   ← the Hub, the editor windows, the renderer (wgpu), VR (OpenXR)
+uneasy_runtime  ← play mode: script languages, physics (rapier), audio, input, UI events
+uneasy_core     ← data: scenes, prefabs, project files, materials, Puzzle Code, build profiles</code></pre>
+<p>When you press <strong>Play</strong>, the editor hands the scene to the runtime. Each frame, the runtime reads input, runs every script's <code>update</code>, steps physics, updates audio and UI, and then the editor draws the frame. When you press <strong>Stop</strong>, every change made during Play is undone.</p>
+</section>
+<section id="scripting"><h2 class="page-title">Scripting</h2>
+<p>Uneasy Engine supports five scripting languages, and every one of them reaches the same engine API:</p>
+<div class="tbl"><table><thead><tr><th>Language</th><th>File</th><th>How it runs</th></tr></thead><tbody><tr><td><strong>C#</strong></td><td><code>.cs</code></td><td>Translated into Rhai (no .NET needed). Errors still point at your C# line.</td></tr><tr><td><strong>JavaScript</strong></td><td><code>.js</code></td><td>QuickJS (full ES2023)</td></tr><tr><td><strong>Python</strong></td><td><code>.py</code></td><td>RustPython (no Python install needed)</td></tr><tr><td><strong>Rhai</strong></td><td><code>.rhai</code></td><td>Runs natively. This is the engine's core script language.</td></tr><tr><td><strong>Puzzle Code</strong></td><td><code>.blocks</code></td><td>Drag-and-snap blocks, compiled into Rhai</td></tr></tbody></table></div>
+<h3 id="attaching-a-script">Attaching a script</h3>
+<ul><li>To make a script, use the Project window.</li><li>To edit it, double-click it. The built-in editor checks for errors as you type.</li><li>To attach it, drag it onto an object in the Hierarchy, the Scene view or the Inspector.</li><li>Its public variables then appear in the Inspector (see <a href="#inspector-fields">Inspector fields</a>).</li></ul>
+<h3 id="lifecycle">Lifecycle</h3>
+<div class="tbl"><table><thead><tr><th></th><th>C#</th><th>JS / Python / Rhai</th></tr></thead><tbody><tr><td>Once, when Play starts</td><td>field initialisers → <code>Awake()</code> → <code>OnEnable()</code> → <code>Start()</code></td><td><code>start()</code></td></tr><tr><td>Every frame</td><td><code>FixedUpdate()</code> → <code>Update()</code> → <code>LateUpdate()</code></td><td><code>update(dt)</code></td></tr></tbody></table></div>
+<blockquote>Note: in C#, <code>FixedUpdate</code> runs once per frame right now, not on a fixed time step.</blockquote>
+<h3 id="safety">Safety</h3>
+<ul><li>An endless loop cannot freeze the editor. Each language has a time limit for every call:<ul><li>Rhai, C# and Puzzle Code: 2,000,000 operations.</li><li>JavaScript: 1 second.</li><li>Python: a timeout is raised inside your script.</li></ul></li><li>If a script hits an error, that script is paused and the error appears in the Console. Click the stack-trace line to jump to it.</li></ul>
+<hr>
+<h3 id="c">C#</h3>
+<pre><code>using UnityEngine;
+
+public class Player : MonoBehaviour {
+    [Header("Movement")]
+    [Range(0, 10)] public float speed = 2f;
+    public GameObject bulletPrefab;
+
+    void Update() {
+        if (Input.GetKey(KeyCode.D))
+            transform.Translate(Vector3.right * speed * Time.deltaTime);
+        if (Input.GetKeyDown(KeyCode.Space))
+            Instantiate(bulletPrefab, transform.position, transform.rotation);
+    }
+}</code></pre>
+<p><strong>Supported</strong> ✅</p>
+<ul><li>Script structure: fields, your own methods, <code>if</code>/<code>else</code>, <code>for</code>, <code>foreach</code>, <code>while</code>.</li><li>Transform: <code>transform.position</code>, <code>rotation</code>, <code>localScale</code>, <code>Translate</code>, <code>Rotate</code>.</li><li>Math, time and input: <code>Vector2</code>, <code>Vector3</code>, <code>Mathf</code>, <code>Random.Range</code>, <code>Time.deltaTime</code>, <code>Time.time</code>, <code>Input.GetKey</code>, <code>GetKeyDown</code>, <code>GetAxis</code>.</li><li>Components:<ul><li><code>GetComponent&lt;Rigidbody&gt;().AddForce</code> and <code>.velocity</code></li><li><code>GetComponent&lt;MeshRenderer&gt;().enabled</code></li><li><code>GetComponent&lt;AudioSource&gt;()</code>: <code>Play</code>, <code>Stop</code>, <code>Pause</code>, <code>PlayOneShot</code>, <code>isPlaying</code>, <code>volume</code>, <code>pitch</code>, <code>loop</code>, <code>time</code></li><li><code>AudioSource.PlayClipAtPoint</code>, <code>AudioListener.volume</code>, <code>AudioListener.pause</code></li></ul></li><li>Objects: <code>Debug.Log</code>, <code>GameObject.Find</code>, <code>GameObject.FindWithTag</code>, <code>tag</code>, <code>CompareTag</code>, <code>layer</code>, <code>SetActive</code>, <code>Instantiate(prefab[, position[, rotation[, parent]]])</code>, <code>Destroy(gameObject)</code>.</li><li>UI: <code>Text.text</code>, <code>InputField.text</code>, <code>Slider.value</code>, <code>Toggle.isOn</code>, <code>Image.fillAmount</code>, <code>Image.color</code>, <code>interactable</code>, <code>onClick.AddListener(Method)</code>.</li><li>New Input System: <code>Keyboard.current</code>, <code>Gamepad.current</code>, <code>InputSystem.actions</code>, <code>PlayerInput</code>, <code>ReadValue&lt;Vector2&gt;()</code>, <code>WasPressedThisFrame</code>, <code>SwitchCurrentActionMap</code>, <code>SetMotorSpeeds</code>.</li></ul>
+<p><strong>Limits</strong></p>
+<ul><li><code>Destroy(gameObject)</code> turns the object off instead of deleting it. Destroying with a delay is not supported.</li><li>Two methods with the same name must take a different number of parameters.</li></ul>
+<p><strong>Not supported yet</strong> 🚧 (each one gives a clear compile error that names the line)</p>
+<ul><li>Coroutines (<code>yield</code>, <code>StartCoroutine</code>), <code>Invoke</code>, <code>InvokeRepeating</code>, <code>SendMessage</code>, <code>FindObjectOfType</code>, <code>DontDestroyOnLoad</code>, LINQ.</li><li>The messages <code>OnCollision*</code>, <code>OnTrigger*</code>, <code>OnMouse*</code>, <code>OnDisable</code>, <code>OnDestroy</code>, <code>OnGUI</code>. To react to collisions, triggers and clicks today, use Puzzle Code.</li></ul>
+<hr>
+<h3 id="javascript">JavaScript</h3>
+<pre><code>let speed = 2;          // shows in the Inspector
+let count = 0;
+
+function start() { print('hi', this.name); }
+
+function update(dt) {
+  count++;
+  this.translateWorld(speed * dt, 0, 0);
+  if (key('Space')) this.addImpulse(0, 5, 0);
+}</code></pre>
+<ul><li><code>this</code> is the object the script is attached to. Each object gets its own copy of the top-level variables.</li><li>Object API:<ul><li>Transform: <code>position</code>, <code>localPosition</code>, <code>rotation</code>, <code>scale</code>, <code>forward</code>, <code>right</code>, <code>up</code>, <code>translate()</code>, <code>translateWorld()</code>, <code>rotate()</code>.</li><li>Physics: <code>velocity</code>, <code>addForce()</code>, <code>addImpulse()</code>.</li><li>State and tags: <code>active</code>, <code>rendererEnabled</code>, <code>tag</code>, <code>compareTag()</code>, <code>layer</code>.</li><li>UI: <code>text</code>, <code>value</code>, <code>isOn</code>, <code>fillAmount</code>, <code>interactable</code>, <code>color</code>, <code>alpha</code>, <code>addListener(event, target, "method")</code>, <code>onClick()</code>, <code>removeAllListeners()</code>.</li></ul></li><li>Globals: <code>Vec3</code>, <code>vec3()</code>, <code>print</code>, <code>find()</code>, <code>instantiate()</code>, <code>key()</code>.</li></ul>
+<hr>
+<h3 id="python">Python</h3>
+<pre><code>speed = 90               # shows in the Inspector
+target: Transform = None
+
+def start():
+    print('started ' + this.name)
+
+def update(dt):
+    this.rotate(0, speed * dt, 0)</code></pre>
+<ul><li><code>this</code> and <code>self</code> both mean the object the script is attached to.</li><li>Object API (snake_case):<ul><li>Transform: <code>position</code>, <code>rotation</code>, <code>scale</code>, <code>translate</code>, <code>translate_world</code>, <code>rotate</code>.</li><li>Physics: <code>add_force</code>, <code>add_impulse</code>.</li><li>State and tags: <code>active</code>, <code>renderer_enabled</code>, <code>tag</code>, <code>compare_tag</code>, <code>layer</code>.</li><li>UI: <code>text</code>, <code>value</code>, <code>is_on</code>, <code>fill_amount</code>, <code>color</code>, <code>add_listener</code>, <code>on_click</code>.</li></ul></li><li>Globals: <code>print</code>, <code>warn</code>, <code>error</code>, <code>key</code>, <code>key_pressed</code>, <code>time</code>, <code>find</code>, <code>find_with_tag</code>, <code>instantiate</code>, <code>play_clip_at_point</code>, <code>color()</code>, <code>vec3</code>.</li><li>Modules you can import: <code>math</code>, <code>cmath</code>, <code>itertools</code>, <code>random</code>. <code>json</code>, <code>re</code>, <code>os</code> and <code>collections</code> are not bundled yet.</li></ul>
+<hr>
+<h3 id="rhai">Rhai</h3>
+<pre><code>fn start() { print("ready"); }
+fn update(dt) {
+    if key("W") { translate(0.0, 0.0, -5.0 * dt); }
+}</code></pre>
+<p>Built-in functions:</p>
+<ul><li>Input: <code>key</code>, <code>key_pressed</code>, <code>key_held</code>, <code>axis</code>.</li><li>Math: <code>vec3</code>, <code>lerp</code>, <code>clamp</code>, <code>random_between</code>.</li><li>Movement and physics: <code>translate</code>, <code>translate_world</code>, <code>rotate</code>, <code>add_force</code>, <code>add_impulse</code>, <code>collisions</code>.</li><li>Objects: <code>find</code>, <code>find_with_tag</code>, <code>compare_tag</code>, <code>set_tag</code>, <code>instantiate</code>.</li><li>Audio: <code>play_audio</code>, <code>stop_audio</code>, <code>pause_audio</code>, <code>play_one_shot</code>, <code>play_clip_at_point</code>, <code>listener_volume</code>.</li><li>UI: <code>on_click</code>, <code>add_listener</code>, <code>set_text</code>, <code>set_value</code>, <code>set_color</code>.</li><li>Input System: <code>keyboard</code>, <code>mouse</code>, <code>gamepad</code>, <code>FindAction</code>, <code>ReadValue</code>, <code>WasPressedThisFrame</code>, <code>IsPressed</code>, <code>SwitchCurrentActionMap</code>, <code>SetMotorSpeeds</code>.</li></ul>
+<hr>
+<h3 id="puzzle-code-blocks">Puzzle Code (blocks)</h3>
+<p>Puzzle Code is a Scratch-style block editor. Each stack starts with an <strong>event block</strong> (a "hat"), for example:</p>
+<ul><li><strong>Lifecycle</strong>: when Play starts, every frame, fixed update, every N seconds, when spawned, when destroyed.</li><li><strong>Keyboard and mouse</strong>: key pressed/held/released, mouse pressed/held/released.</li><li><strong>Pointer</strong>: when clicked, hover enter/exit, while hovered.</li><li><strong>Physics</strong>: when this hits <em>anything / tag / named object</em>, collision end, trigger enter.</li><li><strong>Messages and UI</strong>: when I receive a message, when button clicked, when action <em>Jump</em> performed.</li></ul>
+<p>Block categories: Events, Control, Motion, Looks, Sound, Physics, Sensing, Input, Objects, UI, Data, Variables, Operators.</p>
+<ul><li><strong>Animation</strong> and <strong>Particles</strong> blocks are greyed out 🚧. They need the Animator and Particle System, which are not built yet.</li></ul>
+<p>The blocks also give access to extra features:</p>
+<ul><li>Mouse look, cursor lock and mouse raycasts.</li><li>Camera follow, orbit, shake and FOV.</li><li>Character movement: grounded check, jump, dash.</li><li>Raycasts, timers and broadcast messages.</li><li>Loading scenes, time scale, and PlayerPrefs saving.</li></ul>
+<p>The <strong>code panel</strong> shows your blocks as C#, Python, JavaScript or Rhai. <strong>Convert to script file</strong> turns them into a real script. Blocks glow while they run.</p>
+<hr>
+<h3 id="inspector-fields">Inspector fields</h3>
+<div class="tbl"><table><thead><tr><th></th><th>What shows up</th></tr></thead><tbody><tr><td><strong>C#</strong></td><td><code>public</code> fields, <code>[SerializeField]</code> private fields, <code>[field: SerializeField]</code> properties. Not shown: static, const, readonly or <code>[HideInInspector]</code>.</td></tr><tr><td><strong>JS</strong></td><td>Top-level <code>let</code> / <code>var</code> with a literal value</td></tr><tr><td><strong>Python</strong></td><td>Top-level <code>name = value</code> or <code>name: Type = value</code> (names starting with <code>_</code> are hidden)</td></tr></tbody></table></div>
+<p>Field types:</p>
+<ul><li>Values: bool, ints, floats, strings, <code>Vector2</code>, <code>Vector3</code>, <code>Color</code>, <code>LayerMask</code>.</li><li>Your own types: enums and <code>[System.Serializable]</code> classes from the same file.</li><li>Scene references: <code>GameObject</code>, <code>Transform</code>, <code>Rigidbody</code>, <code>Camera</code>, or any component or script.</li><li>Assets: <code>Material</code>, <code>Texture2D</code>, <code>Sprite</code>, <code>Mesh</code>, <code>AudioClip</code>, <code>TextAsset</code>, <code>Shader</code>, prefabs.</li><li>Collections: lists and arrays of any of these.</li></ul>
+<p>Attributes: <code>[Header]</code>, <code>[Range]</code>, <code>[Min]</code>, <code>[Tooltip]</code>, <code>[Space]</code>, <code>[Multiline]</code>, <code>[TextArea]</code>.</p>
+<ul><li>In JS and Python, write attributes in a comment, either on the line above the field or at the end of its line.</li></ul>
+<p>Not shown yet 🚧: <code>Quaternion</code>, <code>AnimationCurve</code>, <code>Gradient</code>, dictionaries.</p>
+</section>
+<section id="xr-vr"><h2 class="page-title">XR / VR</h2>
+<p>Uneasy Engine can play your scene in a PC VR headset through <strong>OpenXR</strong>.</p>
+<h3 id="requirements">Requirements</h3>
+<ul><li>A Windows PC with a Vulkan-capable GPU.</li><li>An active OpenXR runtime, for example <strong>Meta Quest Link</strong>, <strong>SteamVR</strong> or <strong>Virtual Desktop</strong>.</li><li>Nothing extra to install. The OpenXR loader is built into the engine.</li></ul>
+<h3 id="starting-vr">Starting VR</h3>
+<ul><li><strong>In the editor</strong>: <em>XR Tools ▾ → Play in VR</em>. VR runs in its own process.</li><li><strong>From the command line</strong>:</li></ul>
+<pre><code>  "Uneasy Engine.exe" --vr --project &lt;project folder&gt; [--scene Assets/Scenes/Main.scene] [--no-dialog]
+  ```
+- Project Settings has an **XR Plug-in Management** page.
+
+## How it works
+- OpenXR creates the graphics device (Vulkan, through `XR_KHR_vulkan_enable2`), and the engine draws into it with wgpu.
+- There is one image per eye, sent as a stereo projection layer.
+- **Player origin**:
+  - Your play area starts at the **Main Camera**, with your eyes 1.7 m above the floor.
+  - Only the camera's heading is used, so the horizon always stays level.
+  - If a script moves the Main Camera, it moves the player.
+- **Supported controllers**: Meta Touch, Valve Index, and Khronos Simple Controller.
+
+## Using controllers in scripts
+The controllers act like keyboard keys, so any keyboard game works in VR straight away:
+
+| Controller | Acts as |
+|---|---|
+| Left stick | W A S D |
+| Right stick | Arrow keys |
+| A / X | Space |
+| B / Y | E |
+| Trigger | Enter |
+| Grip | Shift |
+| Menu | Escape |
+
+With the **new Input System**, the controllers also appear as their own devices: `&lt;XRController&gt;{LeftHand}` and `&lt;XRController&gt;{RightHand}`, with `trigger`, `grip`, `primary2DAxis` and more. See [Input System](input-system.md).
+
+## Current limits 🚧
+- VR uses a simpler renderer with basic diffuse lighting. The editor's full PBR renderer, with shadows and the same look as the Game view, is not connected to VR yet.
+- Scripts cannot read head or hand positions yet.
+- There is no standalone Quest (Android) build yet. VR runs on a PC only, through Link or streaming.
+- It has not been fully tested on every headset.
+</code></pre>
+</section>
+<section id="platforms-builds"><h2 class="page-title">Platforms &amp; Builds</h2>
+<ul><li>Open <strong>Build Profiles</strong> with Ctrl+Shift+B, or use <strong>Build And Run</strong> with Ctrl+B.</li><li>Build settings are saved in <code>ProjectSettings/BuildSettings.toml</code>.</li></ul>
+<div class="tbl"><table><thead><tr><th>Platform</th><th>Status</th></tr></thead><tbody><tr><td><strong>Windows (PC)</strong></td><td>✅ Working</td></tr><tr><td>Windows Server</td><td>✅ Working</td></tr><tr><td>Linux / Linux Server</td><td>🚧 Planned (only selectable when the editor runs on Linux)</td></tr><tr><td>macOS / Mac Server</td><td>🚧 Planned (only selectable when the editor runs on macOS)</td></tr><tr><td>Android (incl. Meta Quest)</td><td>🚧 Planned</td></tr><tr><td>Web</td><td>🚧 Planned</td></tr><tr><td>UWP</td><td>🚧 Planned</td></tr><tr><td>iOS, tvOS, visionOS</td><td>🚧 Planned (would also need a Mac with Xcode)</td></tr><tr><td>PS4, PS5</td><td>🚧 Planned (would also need Sony's SDK)</td></tr></tbody></table></div>
+<h3 id="how-a-windows-pc-build-works">How a Windows (PC) build works</h3>
+<p>A build creates two things in your output folder:</p>
+<pre><code>MyGame.exe            ← a copy of the engine
+MyGame_Data/
+  build.toml          ← product name, version, list of scenes
+  Assets/
+  ProjectSettings/</code></pre>
+<p>When <code>MyGame.exe</code> starts and finds <code>MyGame_Data</code> next to it, it runs your game instead of the editor. To share your game, zip the exe and the <code>_Data</code> folder together.</p>
+<p>For VR on PC, see <a href="#xr-vr">XR / VR</a>.</p>
+</section>
+<section id="input-system"><h2 class="page-title">Input System</h2>
+<p>There are two ways to read input. Both work in every scripting language.</p>
+<h3 id="1-old-input-manager-simple">1. Old Input Manager (simple)</h3>
+<div class="tbl"><table><thead><tr><th>C#</th><th>JS / Python / Rhai</th></tr></thead><tbody><tr><td><code>Input.GetKey(KeyCode.W)</code></td><td><code>key("W")</code></td></tr><tr><td><code>Input.GetKeyDown(KeyCode.Space)</code></td><td><code>key_pressed("Space")</code></td></tr><tr><td><code>Input.GetAxis("Horizontal")</code></td><td><code>axis("Horizontal")</code> (Rhai)</td></tr></tbody></table></div>
+<h3 id="2-new-input-system-actions">2. New Input System (actions)</h3>
+<ul><li><strong><code>.inputactions</code> files</strong> use exactly the same JSON format as Unity's, so one file opens in both Unity and Uneasy. You edit them in the built-in Input Actions editor.</li><li><strong>Devices</strong>: Keyboard, Mouse, Gamepad (with rumble), and XR controllers.</li><li><strong>Actions</strong> support:<ul><li>Bindings and composites, for example <code>2DVector</code> for WASD movement.</li><li>Processors and interactions.</li><li>Phases (started, performed, canceled).</li></ul></li><li><strong>Project-wide actions</strong> are available as <code>InputSystem.actions</code>.</li><li><strong>Player Input component</strong>:<ul><li>Uses Send Messages: it calls methods like <code>OnMove(InputValue value)</code> and <code>OnJump()</code> on your scripts, before <code>Update</code>.</li><li>Can switch action maps.</li></ul></li></ul>
+<pre><code>using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class Mover : MonoBehaviour {
+    InputAction move;
+    void Start() { move = InputSystem.actions.FindAction("Move"); }
+    void Update() {
+        Vector2 v = move.ReadValue&lt;Vector2&gt;();
+        transform.Translate(new Vector3(v.x, 0, v.y) * 5f * Time.deltaTime);
+        if (Keyboard.current.spaceKey.wasPressedThisFrame) Debug.Log("jump");
+        if (Gamepad.current != null) Gamepad.current.SetMotorSpeeds(0.2f, 0.2f);
+    }
+}</code></pre>
+<p>Other actions you can use: <code>IsPressed</code>, <code>WasPressedThisFrame</code>, <code>WasReleasedThisFrame</code>, <code>triggered</code>, <code>phase</code>, <code>Enable</code>, <code>Disable</code>, and <code>SwitchCurrentActionMap</code>.</p>
+<ul><li>Puzzle Code has a matching block: *<em>when action </em>Jump<em> performed</em>*.</li></ul>
+</section>
+<section id="systems"><h2 class="page-title">Engine Systems</h2>
+<h3 id="physics-rapier3d">Physics ✅ (rapier3d)</h3>
+<ul><li><strong>Body types</strong>: any active object with a Collider or a Rigidbody joins the physics world:<ul><li>With a <strong>Rigidbody</strong>, it is dynamic.</li><li>With a Rigidbody marked <strong>Is Kinematic</strong>, it is kinematic.</li><li>With only a <strong>Collider</strong>, it is static.</li></ul></li><li><strong>Collider shapes</strong>: Box, Sphere, Capsule, Mesh. Cylinders currently use a box collider.</li><li><strong>Scripts</strong> can:<ul><li>Push objects: <code>AddForce</code>, <code>AddImpulse</code>, <code>velocity</code>.</li><li>Use raycasts, contacts and triggers. These are available through Puzzle Code blocks today.</li></ul></li></ul>
+<h3 id="audio">Audio ✅</h3>
+<ul><li><strong>File types</strong>: WAV, Ogg Vorbis, MP3, FLAC. Each sound is decoded once and cached.</li><li><strong>Audio Source</strong>: volume, pitch, loop and 3D left/right panning relative to the <strong>Audio Listener</strong>, updated every frame.</li><li><strong>No sound device</strong>: the game keeps running silently.</li><li>🚧 The Audio page in Project Settings is saved but not used yet.</li></ul>
+<h3 id="ui-works-like-unitys-ugui">UI ✅ (works like Unity's uGUI)</h3>
+<ul><li><strong>Layout</strong>: Canvas, Canvas Scaler, Rect Transform, layout groups, Mask.</li><li><strong>Elements</strong>: Image, Raw Image, Text, Button, Toggle, Slider, Input Field, Dropdown.</li><li><strong>Events</strong>: Graphic Raycaster and Event System.</li><li><strong>Button events</strong> like On Click call a script method by name: <code>"Method"</code> or <code>"ScriptName.Method"</code>.</li></ul>
+<h3 id="rendering-lighting">Rendering &amp; Lighting</h3>
+<ul><li>✅ <strong>Renderer</strong> (wgpu):<ul><li>PBR materials, HDR with Neutral or ACES tone mapping, soft shadows, MSAA.</li><li>Shaders: Standard, Unlit, and your own <code>.ushader</code> files.</li></ul></li><li>✅ <strong>Skybox</strong>: Procedural, 6 Sided, Panoramic.</li><li>✅ <strong>Lighting window</strong>: Environment lighting (Skybox, Gradient or Color) and Fog.</li><li>✅ <strong>Lights</strong>: Directional and Point.</li><li>🚧 Planned: Spot and Area lights, lightmap baking, Cubemap skyboxes.</li></ul>
+<h3 id="components">Components</h3>
+<ul><li>✅ Available: Mesh Renderer, Light, Camera, Rigidbody, Collider, Script, Audio Source, Audio Listener, UI, Player Input.</li><li>🚧 Planned: Animator, Particle System, Terrain, NavMesh, Tilemap, Timeline.</li></ul>
+<h3 id="prefabs">Prefabs ✅</h3>
+<ul><li><strong>Making one</strong>: drag an object into the Project window. You get a <code>.prefab</code> file holding the object and its children.</li><li><strong>Editing it</strong>: double-click it to open <strong>Prefab Mode</strong>, which has Save and Auto Save.</li><li><strong>Copies in your scenes</strong>: they update when the prefab changes, and each copy keeps its own overrides. <em>Overrides ▾</em> has <strong>Apply All</strong> and <strong>Revert All</strong>.</li><li><strong>From scripts</strong>: <code>Instantiate</code> creates a copy at runtime.</li></ul>
+<h3 id="scenes">Scenes ✅</h3>
+<ul><li><strong>Format</strong>: a <code>.scene</code> file is JSON with a flat list of objects. A <code>parent</code> link builds the hierarchy.</li><li><strong>Play mode</strong>: everything changed during Play is undone when you press Stop.</li></ul>
+<h3 id="project-layout">Project layout</h3>
+<pre><code>MyProject/
+  Assets/            ← Scenes, Materials, Scripts, Prefabs, models, sounds…
+  ProjectSettings/   ← project.toml (name, version, start scene, Player/Physics/Time/Input settings)
+  Library/           ← caches, safe to delete</code></pre>
+<ul><li><strong>References</strong>: assets refer to each other by project path, for example <code>Assets/Materials/Red.mat</code>.</li><li><strong>File types</strong>: <code>.scene</code>, <code>.mat</code>, <code>.prefab</code>, <code>.cs</code>, <code>.js</code>, <code>.py</code>, <code>.rhai</code>, <code>.blocks</code>, <code>.inputactions</code>.</li><li><strong>3D models</strong>: FBX, OBJ (with MTL), glTF and GLB.</li></ul>
+<h3 id="importing-from-unity">Importing from Unity ✅</h3>
+<ul><li><strong>Ways to import</strong>:<ul><li><em>Assets → Import Package → Custom Package</em>.</li><li>Drag a <code>.unitypackage</code> into the editor.</li><li>The <strong>Asset Store</strong> window. It lists packages you already downloaded in Unity, because Unity has no public download API.</li></ul></li><li><strong>What gets converted</strong>:<ul><li>Textures, sounds, models and C# files are copied as they are.</li><li>Unity materials, scenes and prefabs are converted to Uneasy's formats. Coordinates are flipped from Unity's left-handed system to Uneasy's right-handed one.</li><li>Anything that cannot be converted is listed in a report.</li></ul></li></ul>
+</section>
+</main></div>
+</body>
+</html>
