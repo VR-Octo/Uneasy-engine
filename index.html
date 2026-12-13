@@ -34,10 +34,10 @@ hr{border:0;border-top:1px solid var(--line);margin:24px 0}
 </head>
 <body>
 <header><h1>Uneasy Engine</h1><p>How the scripts and every system work: scripting, XR/VR, PC builds, input, physics and more.</p></header>
-<div class="wrap"><nav><a href="#overview">Overview</a><a href="#scripting">Scripting</a><a href="#xr-vr">XR / VR</a><a href="#platforms-builds">Platforms & Builds</a><a href="#input-system">Input System</a><a href="#systems">Engine Systems</a></nav><main>
+<div class="wrap"><nav><a href="#overview">Overview</a><a href="#scripting">Scripting</a><a href="#xr-vr">XR / VR</a><a href="#ai-navigation">AI & Navigation</a><a href="#security">Game Security</a><a href="#platforms-builds">Platforms & Builds</a><a href="#input-system">Input System</a><a href="#systems">Engine Systems</a></nav><main>
 <section id="overview"><h2 class="page-title">Uneasy Engine — How It Works</h2>
 <p>This guide explains how every system in Uneasy Engine works today, and which parts are still planned.</p>
-<div class="tbl"><table><thead><tr><th>Guide</th><th>What it covers</th></tr></thead><tbody><tr><td><a href="#scripting">Scripting</a></td><td>C#, JavaScript, Python, Rhai and Puzzle Code: callbacks, APIs, Inspector fields, limits</td></tr><tr><td><a href="#xr-vr">XR / VR</a></td><td>OpenXR headsets, controllers, how to start VR</td></tr><tr><td><a href="#platforms-builds">Platforms &amp; Builds</a></td><td>PC (Windows), Mac, Linux, Web, Android, consoles: what builds today</td></tr><tr><td><a href="#input-system">Input System</a></td><td>The old Input Manager and the new Input System (actions, gamepad, XR)</td></tr><tr><td><a href="#systems">Engine Systems</a></td><td>Physics, audio, UI, rendering and lighting, prefabs, scenes, project files, Unity import</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Guide</th><th>What it covers</th></tr></thead><tbody><tr><td><a href="#scripting">Scripting</a></td><td>C#, JavaScript, Python, Rhai and Puzzle Code: callbacks, APIs, Inspector fields, limits</td></tr><tr><td><a href="#xr-vr">XR / VR</a></td><td>PC VR and Meta Quest, the XR rig, grabbing, teleport, arm locomotion, the headset simulator</td></tr><tr><td><a href="#ai-navigation">AI &amp; Navigation</a></td><td>NavMesh baking, NavMesh Agents, ready-made NPC enemies</td></tr><tr><td><a href="#security">Game Security</a></td><td>Encrypted builds, tamper checks, anti-cheat basics</td></tr><tr><td><a href="#platforms-builds">Platforms &amp; Builds</a></td><td>PC (Windows), Android, Meta Quest, and what's still planned</td></tr><tr><td><a href="#input-system">Input System</a></td><td>The old Input Manager, the new Input System (actions, gamepad, XR) and touch</td></tr><tr><td><a href="#systems">Engine Systems</a></td><td>Physics, audio, UI, rendering and lighting, prefabs, scenes, project files, Unity import</td></tr></tbody></table></div>
 <p><strong>Status labels used in these pages</strong></p>
 <ul><li>✅ <strong>Working</strong>: the feature is built and tested.</li><li>🚧 <strong>Planned</strong>: the feature is listed in the editor but does not work yet.</li></ul>
 <h3 id="the-big-picture">The big picture</h3>
@@ -73,11 +73,11 @@ public class Player : MonoBehaviour {
     }
 }</code></pre>
 <p><strong>Supported</strong> ✅</p>
-<ul><li>Script structure: fields, your own methods, <code>if</code>/<code>else</code>, <code>for</code>, <code>foreach</code>, <code>while</code>.</li><li>Transform: <code>transform.position</code>, <code>rotation</code>, <code>localScale</code>, <code>Translate</code>, <code>Rotate</code>.</li><li>Math, time and input: <code>Vector2</code>, <code>Vector3</code>, <code>Mathf</code>, <code>Random.Range</code>, <code>Time.deltaTime</code>, <code>Time.time</code>, <code>Input.GetKey</code>, <code>GetKeyDown</code>, <code>GetAxis</code>.</li><li>Components:<ul><li><code>GetComponent&lt;Rigidbody&gt;().AddForce</code> and <code>.velocity</code></li><li><code>GetComponent&lt;MeshRenderer&gt;().enabled</code></li><li><code>GetComponent&lt;AudioSource&gt;()</code>: <code>Play</code>, <code>Stop</code>, <code>Pause</code>, <code>PlayOneShot</code>, <code>isPlaying</code>, <code>volume</code>, <code>pitch</code>, <code>loop</code>, <code>time</code></li><li><code>AudioSource.PlayClipAtPoint</code>, <code>AudioListener.volume</code>, <code>AudioListener.pause</code></li></ul></li><li>Objects: <code>Debug.Log</code>, <code>GameObject.Find</code>, <code>GameObject.FindWithTag</code>, <code>tag</code>, <code>CompareTag</code>, <code>layer</code>, <code>SetActive</code>, <code>Instantiate(prefab[, position[, rotation[, parent]]])</code>, <code>Destroy(gameObject)</code>.</li><li>UI: <code>Text.text</code>, <code>InputField.text</code>, <code>Slider.value</code>, <code>Toggle.isOn</code>, <code>Image.fillAmount</code>, <code>Image.color</code>, <code>interactable</code>, <code>onClick.AddListener(Method)</code>.</li><li>New Input System: <code>Keyboard.current</code>, <code>Gamepad.current</code>, <code>InputSystem.actions</code>, <code>PlayerInput</code>, <code>ReadValue&lt;Vector2&gt;()</code>, <code>WasPressedThisFrame</code>, <code>SwitchCurrentActionMap</code>, <code>SetMotorSpeeds</code>.</li></ul>
+<ul><li>Script structure: fields, your own methods, <code>if</code>/<code>else</code>, <code>for</code>, <code>foreach</code>, <code>while</code>.</li><li>Transform: <code>transform.position</code>, <code>rotation</code>, <code>localScale</code>, <code>Translate</code>, <code>Rotate</code>.</li><li>Math, time and input: <code>Vector2</code>, <code>Vector3</code>, <code>Mathf</code>, <code>Random.Range</code>, <code>Time.deltaTime</code>, <code>Time.time</code>, <code>Input.GetKey</code>, <code>GetKeyDown</code>, <code>GetAxis</code>.</li><li>Components:<ul><li><code>GetComponent&lt;Rigidbody&gt;().AddForce</code> and <code>.velocity</code></li><li><code>GetComponent&lt;MeshRenderer&gt;().enabled</code></li><li><code>GetComponent&lt;AudioSource&gt;()</code>: <code>Play</code>, <code>Stop</code>, <code>Pause</code>, <code>PlayOneShot</code>, <code>isPlaying</code>, <code>volume</code>, <code>pitch</code>, <code>loop</code>, <code>time</code></li><li><code>AudioSource.PlayClipAtPoint</code>, <code>AudioListener.volume</code>, <code>AudioListener.pause</code></li></ul></li><li>Objects: <code>Debug.Log</code>, <code>GameObject.Find</code>, <code>GameObject.FindWithTag</code>, <code>tag</code>, <code>CompareTag</code>, <code>layer</code>, <code>SetActive</code>, <code>Instantiate(prefab[, position[, rotation[, parent]]])</code>, <code>Destroy(gameObject)</code>.</li><li>UI: <code>Text.text</code>, <code>InputField.text</code>, <code>Slider.value</code>, <code>Toggle.isOn</code>, <code>Image.fillAmount</code>, <code>Image.color</code>, <code>interactable</code>, <code>onClick.AddListener(Method)</code>.</li><li>Physics queries: <code>Physics.Raycast(origin, dir, out RaycastHit hit, max, mask)</code>.</li><li>XR: <code>InputDevices</code>, <code>XROrigin</code>, <code>XRGrabInteractable.selectEntered.AddListener</code> (see <a href="#xr-vr">XR / VR</a>).</li><li>AI: <code>GetComponent&lt;NavMeshAgent&gt;().SetDestination(...)</code> (see <a href="#ai-navigation">AI &amp; Navigation</a>).</li><li>Platform and touch: <code>Application.platform</code>, <code>Application.isMobilePlatform</code>, <code>Input.touchCount</code>, <code>Input.GetTouch(i)</code>.</li><li>New Input System: <code>Keyboard.current</code>, <code>Gamepad.current</code>, <code>InputSystem.actions</code>, <code>PlayerInput</code>, <code>ReadValue&lt;Vector2&gt;()</code>, <code>WasPressedThisFrame</code>, <code>SwitchCurrentActionMap</code>, <code>SetMotorSpeeds</code>.</li></ul>
 <p><strong>Limits</strong></p>
 <ul><li><code>Destroy(gameObject)</code> turns the object off instead of deleting it. Destroying with a delay is not supported.</li><li>Two methods with the same name must take a different number of parameters.</li></ul>
 <p><strong>Not supported yet</strong> 🚧 (each one gives a clear compile error that names the line)</p>
-<ul><li>Coroutines (<code>yield</code>, <code>StartCoroutine</code>), <code>Invoke</code>, <code>InvokeRepeating</code>, <code>SendMessage</code>, <code>FindObjectOfType</code>, <code>DontDestroyOnLoad</code>, LINQ.</li><li>The messages <code>OnCollision*</code>, <code>OnTrigger*</code>, <code>OnMouse*</code>, <code>OnDisable</code>, <code>OnDestroy</code>, <code>OnGUI</code>. To react to collisions, triggers and clicks today, use Puzzle Code.</li></ul>
+<ul><li>Coroutines (<code>yield</code>, <code>StartCoroutine</code>), <code>Invoke</code>, <code>InvokeRepeating</code>, <code>SendMessage</code>, <code>DontDestroyOnLoad</code>, LINQ.</li><li><code>FindObjectOfType</code> works only for <code>XROrigin</code> / <code>XRRig</code>.</li><li>The messages <code>OnCollision*</code>, <code>OnTrigger*</code>, <code>OnMouse*</code>, <code>OnDisable</code>, <code>OnDestroy</code>, <code>OnGUI</code>. To react to collisions, triggers and clicks today, use Puzzle Code.</li></ul>
 <hr>
 <h3 id="javascript">JavaScript</h3>
 <pre><code>let speed = 2;          // shows in the Inspector
@@ -109,12 +109,12 @@ fn update(dt) {
     if key("W") { translate(0.0, 0.0, -5.0 * dt); }
 }</code></pre>
 <p>Built-in functions:</p>
-<ul><li>Input: <code>key</code>, <code>key_pressed</code>, <code>key_held</code>, <code>axis</code>.</li><li>Math: <code>vec3</code>, <code>lerp</code>, <code>clamp</code>, <code>random_between</code>.</li><li>Movement and physics: <code>translate</code>, <code>translate_world</code>, <code>rotate</code>, <code>add_force</code>, <code>add_impulse</code>, <code>collisions</code>.</li><li>Objects: <code>find</code>, <code>find_with_tag</code>, <code>compare_tag</code>, <code>set_tag</code>, <code>instantiate</code>.</li><li>Audio: <code>play_audio</code>, <code>stop_audio</code>, <code>pause_audio</code>, <code>play_one_shot</code>, <code>play_clip_at_point</code>, <code>listener_volume</code>.</li><li>UI: <code>on_click</code>, <code>add_listener</code>, <code>set_text</code>, <code>set_value</code>, <code>set_color</code>.</li><li>Input System: <code>keyboard</code>, <code>mouse</code>, <code>gamepad</code>, <code>FindAction</code>, <code>ReadValue</code>, <code>WasPressedThisFrame</code>, <code>IsPressed</code>, <code>SwitchCurrentActionMap</code>, <code>SetMotorSpeeds</code>.</li></ul>
+<ul><li>Input: <code>key</code>, <code>key_pressed</code>, <code>key_held</code>, <code>axis</code>.</li><li>Math: <code>vec3</code>, <code>lerp</code>, <code>clamp</code>, <code>random_between</code>.</li><li>Movement and physics: <code>translate</code>, <code>translate_world</code>, <code>rotate</code>, <code>add_force</code>, <code>add_impulse</code>, <code>collisions</code>.</li><li>XR and AI: the <code>xr_*</code> functions (see <a href="#xr-vr">XR / VR</a>) and the <code>nav_*</code> / <code>ai_*</code> functions (see <a href="#ai-navigation">AI &amp; Navigation</a>).</li><li>Objects: <code>find</code>, <code>find_with_tag</code>, <code>compare_tag</code>, <code>set_tag</code>, <code>instantiate</code>.</li><li>Audio: <code>play_audio</code>, <code>stop_audio</code>, <code>pause_audio</code>, <code>play_one_shot</code>, <code>play_clip_at_point</code>, <code>listener_volume</code>.</li><li>UI: <code>on_click</code>, <code>add_listener</code>, <code>set_text</code>, <code>set_value</code>, <code>set_color</code>.</li><li>Input System: <code>keyboard</code>, <code>mouse</code>, <code>gamepad</code>, <code>FindAction</code>, <code>ReadValue</code>, <code>WasPressedThisFrame</code>, <code>IsPressed</code>, <code>SwitchCurrentActionMap</code>, <code>SetMotorSpeeds</code>.</li></ul>
 <hr>
 <h3 id="puzzle-code-blocks">Puzzle Code (blocks)</h3>
 <p>Puzzle Code is a Scratch-style block editor. Each stack starts with an <strong>event block</strong> (a "hat"), for example:</p>
 <ul><li><strong>Lifecycle</strong>: when Play starts, every frame, fixed update, every N seconds, when spawned, when destroyed.</li><li><strong>Keyboard and mouse</strong>: key pressed/held/released, mouse pressed/held/released.</li><li><strong>Pointer</strong>: when clicked, hover enter/exit, while hovered.</li><li><strong>Physics</strong>: when this hits <em>anything / tag / named object</em>, collision end, trigger enter.</li><li><strong>Messages and UI</strong>: when I receive a message, when button clicked, when action <em>Jump</em> performed.</li></ul>
-<p>Block categories: Events, Control, Motion, Looks, Sound, Physics, Sensing, Input, Objects, UI, Data, Variables, Operators.</p>
+<p>Block categories: Events, Control, Motion, Looks, Sound, Physics, Sensing, Input, Objects, UI, Data, Variables, Operators, <strong>XR</strong>, <strong>AI &amp; Navigation</strong>, <strong>Platform &amp; Touch</strong>, <strong>Security</strong>.</p>
 <ul><li><strong>Animation</strong> and <strong>Particles</strong> blocks are greyed out 🚧. They need the Animator and Particle System, which are not built yet.</li></ul>
 <p>The blocks also give access to extra features:</p>
 <ul><li>Mouse look, cursor lock and mouse raycasts.</li><li>Camera follow, orbit, shake and FOV.</li><li>Character movement: grounded check, jump, dash.</li><li>Raycasts, timers and broadcast messages.</li><li>Loading scenes, time scale, and PlayerPrefs saving.</li></ul>
@@ -129,49 +129,81 @@ fn update(dt) {
 <p>Not shown yet 🚧: <code>Quaternion</code>, <code>AnimationCurve</code>, <code>Gradient</code>, dictionaries.</p>
 </section>
 <section id="xr-vr"><h2 class="page-title">XR / VR</h2>
-<p>Uneasy Engine can play your scene in a PC VR headset through <strong>OpenXR</strong>.</p>
-<h3 id="requirements">Requirements</h3>
-<ul><li>A Windows PC with a Vulkan-capable GPU.</li><li>An active OpenXR runtime, for example <strong>Meta Quest Link</strong>, <strong>SteamVR</strong> or <strong>Virtual Desktop</strong>.</li><li>Nothing extra to install. The OpenXR loader is built into the engine.</li></ul>
-<h3 id="starting-vr">Starting VR</h3>
-<ul><li><strong>In the editor</strong>: <em>XR Tools ▾ → Play in VR</em>. VR runs in its own process.</li><li><strong>From the command line</strong>:</li></ul>
-<pre><code>  "Uneasy Engine.exe" --vr --project &lt;project folder&gt; [--scene Assets/Scenes/Main.scene] [--no-dialog]
-  ```
-- Project Settings has an **XR Plug-in Management** page.
+<p>Uneasy Engine builds VR games the same way Unity's <strong>XR Interaction Toolkit</strong> does:</p>
+<ul><li>An <strong>XR Origin</strong> rig with a camera and two controllers.</li><li>Locomotion, grabbing, teleporting and haptics.</li><li><strong>Gorilla-style arm locomotion</strong>.</li><li>An <strong>XR Device Simulator</strong>, so you can test without a headset.</li></ul>
+<h3 id="where-vr-runs">Where VR runs</h3>
+<div class="tbl"><table><thead><tr><th>Where</th><th>How</th><th>Status</th></tr></thead><tbody><tr><td><strong>PC VR</strong></td><td>OpenXR through Meta Quest Link, SteamVR or Virtual Desktop. <em>XR Tools ▾ → Play in VR</em>, or <code>"Uneasy Engine.exe" --vr --project &lt;folder&gt; [--scene Assets/Scenes/Main.scene]</code></td><td>✅ Working (not yet tested with every headset)</td></tr><tr><td><strong>Meta Quest (standalone)</strong></td><td>Build Profiles → <strong>Meta Quest</strong> → Build And Run. This makes an APK with the OpenXR loader. See <a href="#android-and-meta-quest">Platforms &amp; Builds</a>.</td><td>✅ Builds (not yet tested on a headset)</td></tr><tr><td><strong>Editor, without a headset</strong></td><td>Press Play in a VR scene. The <strong>XR Device Simulator</strong> takes over.</td><td>✅ Working</td></tr></tbody></table></div>
+<p>You don't need to install the OpenXR loader yourself, because it's built into the engine.</p>
+<h3 id="making-a-vr-scene">Making a VR scene</h3>
+<ul><li><strong>New project</strong>: choose the <strong>VR template</strong> in the Hub.</li><li><strong>Existing scene</strong>: use <em>GameObject → XR</em>, which has the same items as Unity's:<ul><li><strong>XR Origin (XR Rig)</strong>: the player. It has a Camera Offset, a Main Camera with a Tracked Pose Driver, and Left and Right controllers.</li><li><strong>Locomotion System</strong> with move, snap/continuous turn and teleport providers.</li><li><strong>XR Grab Interactable</strong> to make an object grabbable, plus the <strong>XR Interaction Manager</strong>.</li><li><strong>Teleportation Area</strong> and <strong>Teleportation Anchor</strong>.</li><li><strong>Arm Locomotion</strong> (Gorilla-style). You push off <strong>Arm Locomotion Surfaces</strong> with your hands and fling yourself through the level.</li><li><strong>Character Controller</strong>, so the player has gravity, collides with walls, and handles slopes and steps.</li></ul></li><li>Adding a locomotion provider wires up the rig for you.</li></ul>
+<h3 id="each-frame-in-play-mode">Each frame in Play mode</h3>
+<p>These steps run before your scripts:</p>
+<ol><li>The headset and controller poses are copied onto the camera and the controllers. The poses come from the real headset or from the simulator.</li><li>Locomotion moves the XR Origin: turning, moving and teleport aiming.</li><li>Arm locomotion moves the player by the hands.</li><li>Interactors grab and release objects. Thrown objects keep the hand's speed, and events go to your scripts and Puzzle blocks.</li></ol>
+<h3 id="xr-device-simulator-no-headset-needed">XR Device Simulator (no headset needed)</h3>
+<div class="tbl"><table><thead><tr><th>Input</th><th>Does</th></tr></thead><tbody><tr><td>Right mouse + move</td><td>Look around</td></tr><tr><td>W A S D / Q E</td><td>Walk / crouch and rise</td></tr><tr><td>Left Shift (hold) or T (toggle)</td><td>Select the left controller: the mouse moves it</td></tr><tr><td>Space (hold) or Y (toggle)</td><td>Select the right controller</td></tr><tr><td>Scroll</td><td>Move the selected controller forward or back</td></tr><tr><td>G / left mouse</td><td>Grip / trigger</td></tr><tr><td>B / N / M</td><td>Primary / secondary / menu button</td></tr><tr><td>I J K L / arrow keys</td><td>Left / right thumbstick</td></tr><tr><td>R</td><td>Reset</td></tr></tbody></table></div>
+<h3 id="xr-in-scripts">XR in scripts</h3>
+<p>Every language and Puzzle Code use the same XR features.</p>
+<p><strong>C# (Unity XR names)</strong>:</p>
+<pre><code>using UnityEngine;
+using UnityEngine.XR;
+using UnityEngine.XR.Interaction.Toolkit;
 
-## How it works
-- OpenXR creates the graphics device (Vulkan, through `XR_KHR_vulkan_enable2`), and the engine draws into it with wgpu.
-- There is one image per eye, sent as a stereo projection layer.
-- **Player origin**:
-  - Your play area starts at the **Main Camera**, with your eyes 1.7 m above the floor.
-  - Only the camera's heading is used, so the horizon always stays level.
-  - If a script moves the Main Camera, it moves the player.
-- **Supported controllers**: Meta Touch, Valve Index, and Khronos Simple Controller.
+public class Gun : MonoBehaviour {
+    void Start() {
+        GetComponent&lt;XRGrabInteractable&gt;().selectEntered.AddListener(OnGrab);
+    }
+    void OnGrab(SelectEnterEventArgs args) { Debug.Log("grabbed"); }
 
-## Using controllers in scripts
-The controllers act like keyboard keys, so any keyboard game works in VR straight away:
+    void Update() {
+        var hand = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        if (hand.TryGetFeatureValue(CommonUsages.triggerButton, out bool down) &amp;&amp; down)
+            hand.SendHapticImpulse(0, 0.5f, 0.1f);
+    }
+}</code></pre>
+<p>The C# side supports:</p>
+<ul><li><strong>Devices</strong>: <code>InputDevices.GetDeviceAtXRNode</code>, <code>TryGetFeatureValue</code> with <code>CommonUsages</code>, <code>isValid</code>, <code>SendHapticImpulse</code>.</li><li><strong>The rig</strong>: <code>XROrigin</code> (and the older <code>XRRig</code>), <code>FindObjectOfType&lt;XROrigin&gt;()</code>, <code>Camera</code>, <code>CameraYOffset</code>, <code>MoveCameraToWorldLocation</code>.</li><li><strong>Grabbing</strong>: <code>XRGrabInteractable.selectEntered.AddListener</code>, <code>isSelected</code>.</li><li><strong>Teleporting</strong>: <code>TeleportationProvider.QueueTeleportRequest</code>.</li><li><strong>Physics queries</strong>: <code>Physics.Raycast</code> with <code>RaycastHit</code>.</li></ul>
+<p><strong>JS / Python / Rhai</strong> use the <code>xr_*</code> functions, for example:</p>
+<ul><li>Controllers: <code>xr_button</code>, <code>xr_button_down</code>, <code>xr_axis</code>, <code>xr_thumbstick</code>, <code>xr_haptic</code>.</li><li>Tracking: <code>xr_position</code>, <code>xr_rotation</code>, <code>xr_is_tracked</code>.</li><li>Grabbing: <code>xr_grabbed</code>, <code>xr_held_object</code>, <code>xr_release</code>.</li><li>Moving the player: <code>xr_teleport</code>, <code>xr_turn</code>, <code>xr_set_locomotion</code>.</li><li>Arm locomotion: <code>xr_hand_touching</code>.</li></ul>
+<p><strong>Puzzle Code</strong> has an <strong>XR</strong> category:</p>
+<ul><li>Event blocks: <em>when grabbed</em>, <em>when released</em>, <em>when activated</em>, <em>when button pressed</em>.</li><li>Action blocks: <em>trigger amount</em>, <em>thumbstick</em>, <em>vibrate</em>, <em>teleport to</em>, <em>turn player</em>, <em>holding?</em>, <em>hand on surface?</em>.</li></ul>
+<p><strong>Older games</strong>: the controllers still act like keyboard keys (left stick = WASD, A/X = Space, trigger = Enter, grip = Shift and so on), so keyboard games work in VR too.</p>
+<h3 id="current-limits">Current limits 🚧</h3>
+<ul><li>PC VR still draws with a simpler renderer (basic lighting), not the Game view's full PBR renderer with shadows.</li><li>Nothing has been tested on a real headset yet, either on PC or as a Quest APK.</li></ul>
+</section>
+<section id="ai-navigation"><h2 class="page-title">AI &amp; Navigation</h2>
+<p>Enemies and NPCs can find their way around a level by themselves, the same way Unity's NavMesh works.</p>
+<h3 id="navmesh">NavMesh ✅</h3>
+<ul><li>To bake one, open <em>Window → AI → Navigation</em> and press <strong>Bake</strong>. The walkable floor shows as a blue overlay.</li><li><strong>Bake settings</strong>:<ul><li>Agent Radius and Agent Height.</li><li>Max Slope: how steep a floor can be and still count as walkable.</li><li>Step Height: the tallest step an agent can climb.</li></ul></li><li><strong>What counts as walkable</strong>: the engine looks down at every spot of the level. A spot is walkable if its surface is flat enough and has head room above it.</li><li><strong>What the bake ignores</strong>: moving physics objects, agents, and anything tagged <strong>Player</strong>, so none of them block the floor.</li><li><strong>One floor height per spot</strong>: if there are floors stacked above each other, only the top one counts. 🚧 Multi-floor buildings are not supported yet.</li><li><strong>Changing the level during play</strong>: call <code>nav_rebake</code> to bake again.</li></ul>
+<h3 id="components">Components</h3>
+<ul><li><strong>NavMesh Agent</strong>:<ul><li>Walks to a target along the shortest path (A*) and goes around walls.</li><li>Settings: Speed, Turn Speed, Stopping Distance.</li><li>Script calls: <code>SetDestination</code>, <code>Stop</code>, <code>Warp</code>.</li></ul></li><li><strong>NavMesh Obstacle</strong>: cuts a hole in the walkable area, so agents path around it.</li><li><strong>Off-Mesh Link</strong>: a jump or drop between two points.</li><li><strong>NPC Agent</strong>: ready-made enemy behavior with no code.<ul><li>Modes: Idle, Patrol, Wander, Chase, Flee.</li><li>Detection: a detection radius and line of sight, so walls block its view.</li><li><em>GameObject → AI</em> has a sample enemy that chases the Player.</li></ul></li></ul>
+<h3 id="in-scripts">In scripts</h3>
+<pre><code>using UnityEngine;
+using UnityEngine.AI;
 
-| Controller | Acts as |
-|---|---|
-| Left stick | W A S D |
-| Right stick | Arrow keys |
-| A / X | Space |
-| B / Y | E |
-| Trigger | Enter |
-| Grip | Shift |
-| Menu | Escape |
-
-With the **new Input System**, the controllers also appear as their own devices: `&lt;XRController&gt;{LeftHand}` and `&lt;XRController&gt;{RightHand}`, with `trigger`, `grip`, `primary2DAxis` and more. See [Input System](input-system.md).
-
-## Current limits 🚧
-- VR uses a simpler renderer with basic diffuse lighting. The editor's full PBR renderer, with shadows and the same look as the Game view, is not connected to VR yet.
-- Scripts cannot read head or hand positions yet.
-- There is no standalone Quest (Android) build yet. VR runs on a PC only, through Link or streaming.
-- It has not been fully tested on every headset.
-</code></pre>
+public class Enemy : MonoBehaviour {
+    public Transform player;
+    void Update() {
+        GetComponent&lt;NavMeshAgent&gt;().SetDestination(player.position);
+    }
+}</code></pre>
+<p><strong>JS / Python / Rhai</strong>:</p>
+<ul><li>Moving: <code>nav_set_destination</code>, <code>nav_stop</code>, <code>nav_warp</code>, <code>nav_set_speed</code>.</li><li>Status: <code>nav_arrived</code>, <code>nav_remaining_distance</code>.</li><li>The level: <code>nav_random_point</code>, <code>nav_is_walkable</code>, <code>nav_rebake</code>.</li><li>Behaviors: <code>ai_wander</code>, <code>ai_patrol</code>, <code>ai_flee</code>.</li><li>Senses: <code>ai_can_see</code> (line of sight), <code>ai_nearest</code>.</li><li>A simple state machine: <code>ai_state</code>, <code>ai_set_state</code>, <code>ai_state_time</code>.</li></ul>
+<p><strong>Puzzle Code</strong> has an <strong>AI &amp; Navigation</strong> category:</p>
+<ul><li>Movement blocks: <em>go to</em>, <em>chase</em>, <em>wander</em>, <em>patrol</em>, <em>flee</em>.</li><li>Check blocks: <em>can see</em>, <em>arrived?</em>.</li><li>State blocks.</li></ul>
+</section>
+<section id="security"><h2 class="page-title">Game Security</h2>
+<p>When you build a game, <strong>Encrypt Assets</strong> is on by default. It makes the game much harder to rip, read or cheat in.</p>
+<blockquote>All of this happens on the player's computer, so it raises the cost of reverse-engineering. It is <strong>not unbreakable</strong>. There is no server-side anti-cheat. 🚧</blockquote>
+<h3 id="what-a-protected-build-does">What a protected build does</h3>
+<div class="tbl"><table><thead><tr><th>Layer</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Encrypted pack</strong></td><td>Every asset is packed into one <code>.upack</code> file: scripts, models, scenes, materials, textures and audio. Each asset is encrypted with AES-256-GCM, the file list itself is encrypted, and the whole file is signed with Ed25519. The build contains <strong>no readable asset files</strong>.</td></tr><tr><td><strong>Scripts as bytecode</strong></td><td>Scripts are shipped as compiled blobs, not as source code.</td></tr><tr><td><strong>Decrypt in memory only</strong></td><td>Assets are decrypted in RAM when needed and never written to disk.</td></tr><tr><td><strong>Startup check</strong></td><td>The game checks the pack signature and the exe. If anything was changed, it <strong>refuses to run</strong>. Scripts can check <code>Application.genuine</code>.</td></tr><tr><td><strong>Masked values</strong></td><td>Important numbers are hidden in memory, which beats simple memory scanners and value freezers.</td></tr><tr><td><strong>Device checks (Android)</strong></td><td>Detects rooted phones, emulators and debuggers.</td></tr></tbody></table></div>
+<h3 id="whats-not-affected">What's not affected</h3>
+<ul><li>The editor and Play mode inside the editor still use your normal project files.</li><li>Only built games are protected.</li></ul>
+<p>Puzzle Code has a <strong>Security</strong> category for these checks.</p>
+<p>For the full technical details, see <code>SECURITY.md</code> in the engine source.</p>
 </section>
 <section id="platforms-builds"><h2 class="page-title">Platforms &amp; Builds</h2>
 <ul><li>Open <strong>Build Profiles</strong> with Ctrl+Shift+B, or use <strong>Build And Run</strong> with Ctrl+B.</li><li>Build settings are saved in <code>ProjectSettings/BuildSettings.toml</code>.</li></ul>
-<div class="tbl"><table><thead><tr><th>Platform</th><th>Status</th></tr></thead><tbody><tr><td><strong>Windows (PC)</strong></td><td>✅ Working</td></tr><tr><td>Windows Server</td><td>✅ Working</td></tr><tr><td>Linux / Linux Server</td><td>🚧 Planned (only selectable when the editor runs on Linux)</td></tr><tr><td>macOS / Mac Server</td><td>🚧 Planned (only selectable when the editor runs on macOS)</td></tr><tr><td>Android (incl. Meta Quest)</td><td>🚧 Planned</td></tr><tr><td>Web</td><td>🚧 Planned</td></tr><tr><td>UWP</td><td>🚧 Planned</td></tr><tr><td>iOS, tvOS, visionOS</td><td>🚧 Planned (would also need a Mac with Xcode)</td></tr><tr><td>PS4, PS5</td><td>🚧 Planned (would also need Sony's SDK)</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Platform</th><th>Status</th></tr></thead><tbody><tr><td><strong>Windows (PC)</strong></td><td>✅ Working</td></tr><tr><td>Windows Server</td><td>✅ Working</td></tr><tr><td>Linux / Linux Server</td><td>🚧 Planned (only selectable when the editor runs on Linux)</td></tr><tr><td>macOS / Mac Server</td><td>🚧 Planned (only selectable when the editor runs on macOS)</td></tr><tr><td><strong>Android</strong></td><td>✅ Builds a signed arm64 APK (not yet tested on a phone)</td></tr><tr><td><strong>Meta Quest</strong></td><td>✅ Builds an APK with OpenXR (not yet tested on a headset)</td></tr><tr><td>Web</td><td>🚧 Planned</td></tr><tr><td>UWP</td><td>🚧 Planned</td></tr><tr><td>iOS, tvOS, visionOS</td><td>🚧 Planned (would also need a Mac with Xcode)</td></tr><tr><td>PS4, PS5</td><td>🚧 Planned (would also need Sony's SDK)</td></tr></tbody></table></div>
 <h3 id="how-a-windows-pc-build-works">How a Windows (PC) build works</h3>
 <p>A build creates two things in your output folder:</p>
 <pre><code>MyGame.exe            ← a copy of the engine
@@ -181,6 +213,16 @@ MyGame_Data/
   ProjectSettings/</code></pre>
 <p>When <code>MyGame.exe</code> starts and finds <code>MyGame_Data</code> next to it, it runs your game instead of the editor. To share your game, zip the exe and the <code>_Data</code> folder together.</p>
 <p>For VR on PC, see <a href="#xr-vr">XR / VR</a>.</p>
+<h3 id="android-and-meta-quest">Android and Meta Quest</h3>
+<p>Pick <strong>Android</strong> or <strong>Meta Quest</strong> in Build Profiles, press <strong>Switch Platform</strong>, then <strong>Build</strong> (choose a folder) or <strong>Build And Run</strong>. The result is one signed, installable file:</p>
+<pre><code>&lt;output&gt;/MyGame.apk
+  lib/arm64-v8a/libuneasy_player.so   the game player (64-bit ARM)
+  lib/arm64-v8a/libopenxr_loader.so   Meta Quest / OpenXR builds only
+  assets/Data/                        the same data a PC build has in MyGame_Data</code></pre>
+<ul><li><strong>Tools.</strong> The build needs the Android SDK and a JDK. It finds them by itself in a Unity install with <em>Android Build Support</em> (Unity Hub), in Android Studio's SDK, or through <code>ANDROID_HOME</code> / <code>JAVA_HOME</code>. To choose others, use <strong>Edit &gt; Preferences &gt; External Tools</strong>.</li><li><strong>Settings</strong> come from <strong>Project Settings &gt; Player</strong>, Android tab: Package Name, Version, Bundle Version Code, Minimum/Target API Level (the player needs at least API 26, and Quest at least API 29), Default Orientation and the icon (or the Default Icon, or the engine logo).</li><li><strong>Signing.</strong> Without a keystore, builds are signed with a debug key, which is fine for your own devices. For a store, set <strong>Publishing Settings &gt; Custom Keystore</strong>, <strong>Key Alias</strong> and the passwords. The passwords stay on your computer in <code>Library/AndroidKeystore.json</code> and are never saved in project settings. You can also set them with <code>UNEASY_KEYSTORE_PASS</code> / <code>UNEASY_KEYALIAS_PASS</code>.</li><li><strong>Build And Run</strong> installs the APK with adb on the <strong>Run Device</strong> (or the first connected device) and starts it. Turn on USB debugging (on Quest: Developer Mode), connect the device, and accept the prompt on it.</li><li><strong>Meta Quest</strong> builds add what Quest needs: the VR launcher category, the supported headsets, head tracking, and the Khronos OpenXR loader. The game then starts in the headset. An Android build with <strong>XR Plug-in Management &gt; Android &gt; OpenXR</strong> (+ <em>Meta Quest Support</em>) on does the same.</li><li><strong>Touch.</strong> The first finger also drives the mouse, so mouse scripts work on phones. <code>Input.touchCount</code> / <code>Input.GetTouch(i)</code> and the <strong>Platform &amp; Touch</strong> blocks read every finger.</li><li>Command line: <code>uneasy-engine --project &lt;folder&gt; --build &lt;output&gt; --build-target Android|MetaQuest [--run]</code>.</li><li>On the device, <code>adb logcat -s Uneasy</code> shows the game's output.</li></ul>
+<p>Not supported yet: Build App Bundle (.aab), Export Project (Gradle), and texture compression (textures ship as their source images).</p>
+<h3 id="protected-builds">Protected builds</h3>
+<p><strong>Encrypt Assets</strong> is on by default. It packs every asset into one encrypted, signed file, so a build has no readable asset files. See <a href="#security">Game Security</a>.</p>
 </section>
 <section id="input-system"><h2 class="page-title">Input System</h2>
 <p>There are two ways to read input. Both work in every scripting language.</p>
@@ -203,6 +245,10 @@ public class Mover : MonoBehaviour {
 }</code></pre>
 <p>Other actions you can use: <code>IsPressed</code>, <code>WasPressedThisFrame</code>, <code>WasReleasedThisFrame</code>, <code>triggered</code>, <code>phase</code>, <code>Enable</code>, <code>Disable</code>, and <code>SwitchCurrentActionMap</code>.</p>
 <ul><li>Puzzle Code has a matching block: *<em>when action </em>Jump<em> performed</em>*.</li></ul>
+<h3 id="3-touch-phones-and-tablets">3. Touch (phones and tablets)</h3>
+<ul><li><strong>Mouse scripts work on phones</strong>: the first finger also moves the mouse.</li><li><strong>Reading every finger</strong>:<ul><li>C#: <code>Input.touchCount</code> and <code>Input.GetTouch(i)</code>.</li><li>Puzzle Code: the <strong>Platform &amp; Touch</strong> blocks.</li></ul></li><li><strong>Checking the device</strong>: <code>Application.platform</code> (for example <code>WindowsPlayer</code> or <code>Android</code>) and <code>Application.isMobilePlatform</code>.</li></ul>
+<h3 id="4-vr-controllers">4. VR controllers</h3>
+<p>See <a href="#xr-vr">XR / VR</a>: buttons, triggers, thumbsticks and haptics, plus the keyboard-and-mouse headset simulator.</p>
 </section>
 <section id="systems"><h2 class="page-title">Engine Systems</h2>
 <h3 id="physics-rapier3d">Physics ✅ (rapier3d)</h3>
@@ -214,7 +260,7 @@ public class Mover : MonoBehaviour {
 <h3 id="rendering-lighting">Rendering &amp; Lighting</h3>
 <ul><li>✅ <strong>Renderer</strong> (wgpu):<ul><li>PBR materials, HDR with Neutral or ACES tone mapping, soft shadows, MSAA.</li><li>Shaders: Standard, Unlit, and your own <code>.ushader</code> files.</li></ul></li><li>✅ <strong>Skybox</strong>: Procedural, 6 Sided, Panoramic.</li><li>✅ <strong>Lighting window</strong>: Environment lighting (Skybox, Gradient or Color) and Fog.</li><li>✅ <strong>Lights</strong>: Directional and Point.</li><li>🚧 Planned: Spot and Area lights, lightmap baking, Cubemap skyboxes.</li></ul>
 <h3 id="components">Components</h3>
-<ul><li>✅ Available: Mesh Renderer, Light, Camera, Rigidbody, Collider, Script, Audio Source, Audio Listener, UI, Player Input.</li><li>🚧 Planned: Animator, Particle System, Terrain, NavMesh, Tilemap, Timeline.</li></ul>
+<ul><li>✅ Available: Mesh Renderer, Light, Camera, Rigidbody, Collider, Script, Audio Source, Audio Listener, UI, Player Input.</li><li>✅ AI: NavMesh Agent, NavMesh Obstacle, Off-Mesh Link, NPC Agent (see <a href="#ai-navigation">AI &amp; Navigation</a>).</li><li>✅ XR: XR Origin, controllers, interactors, locomotion, grab and teleport components, Character Controller (see <a href="#xr-vr">XR / VR</a>).</li><li>🚧 Planned: Animator, Particle System, Terrain, Tilemap, Timeline.</li></ul>
 <h3 id="prefabs">Prefabs ✅</h3>
 <ul><li><strong>Making one</strong>: drag an object into the Project window. You get a <code>.prefab</code> file holding the object and its children.</li><li><strong>Editing it</strong>: double-click it to open <strong>Prefab Mode</strong>, which has Save and Auto Save.</li><li><strong>Copies in your scenes</strong>: they update when the prefab changes, and each copy keeps its own overrides. <em>Overrides ▾</em> has <strong>Apply All</strong> and <strong>Revert All</strong>.</li><li><strong>From scripts</strong>: <code>Instantiate</code> creates a copy at runtime.</li></ul>
 <h3 id="scenes">Scenes ✅</h3>
